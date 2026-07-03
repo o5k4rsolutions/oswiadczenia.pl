@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oświadczenie Nauczyciela</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 flex flex-col items-center">
+
+    <div class="max-w-3xl w-full bg-white p-10 rounded-2xl shadow-2xl border border-slate-100">
+        <div class="text-center mb-10 pb-8 border-b-4 border-slate-200">
+            <h1 class="text-xl font-extrabold text-slate-800 tracking-tight">
+                Szkoła Podstawowa Specjalna nr 220769 im. Amplitudy Matematyku w Warszawie
+            </h1>
+            <p class="text-sm text-slate-400 mt-2 uppercase tracking-widest">Po podpisaniu dokumentu, podbierz go w PDF i odeślij na grupę, do Mgr Oskara Cmoka lub na maila: osc4r.pl@interia.pl</p>
+        </div>
+        
+        <div id="long-text" class="text-slate-700 leading-loose mb-8 p-8 bg-slate-50 rounded-2xl text-justify text-base space-y-6">
+            <h2 class="font-bold text-center text-lg text-slate-900 underline underline-offset-8">OŚWIADCZENIE PRACOWNIKA DYDAKTYCZNEGO</h2>
+            <p>Ja, niżej podpisany/a, działając w pełni świadomie, oświadczam co następuje:</p>
+            <p><strong><br/>1.</strong> Potwierdzam, że zapoznałem/am się ze wszystkimi wewnętrznymi regulaminami pracy, procedurami BHP oraz polityką ochrony danych osobowych obowiązującymi w placówce. Zobowiązuję się do ich ścisłego przestrzegania.</p>
+            <p><strong><br/>2.</strong> Wyrażam pełną, nieodwołalną zgodę na warunki finansowe zatrudnienia, w ramach których moje wynagrodzenie zasadnicze ustalono na kwotę <strong>1,00 zł</strong> (jeden złoty) brutto miesięcznie za pełny wymiar czasu pracy.</p>
+            <p><strong><br/>3.</strong> Przyjmuję do wiadomości i w pełni akceptuję, że przedmiotowa stawka wynagrodzenia jest ostateczna. W związku z powyższym, zrzekam się wszelkich roszczeń finansowych, odszkodowawczych oraz wyrównawczych, zarówno obecnych, jak i przyszłych.</p>
+            <p><strong><br/>4.</strong> Zobowiązuję się do sumiennego, rzetelnego i starannego wykonywania powierzonych mi zadań dydaktycznych, opiekuńczych oraz wychowawczych, niezależnie od wysokości otrzymywanego wynagrodzenia.</p>
+            <p><strong><br/>5.</strong> Oświadczam, że dokument został mi przedłożony w czasie umożliwiającym jego dokładne przeczytanie i zrozumienie, a moją decyzję podjąłem w sposób swobodny i nieprzymuszony.</p>
+        </div>
+
+        <div class="space-y-6 bg-slate-50 p-6 rounded-2xl">
+            <input type="text" id="teacher-name" placeholder="Wpisz swoje imię i nazwisko" class="w-full p-4 border-2 border-slate-200 rounded-xl focus:border-blue-500 outline-none transition">
+            
+            <p class="text-sm font-semibold text-slate-600">Miejsce na Twój odręczny podpis:</p>
+            <canvas id="sig-canvas" width="800" height="200" class="border-2 border-dashed border-slate-300 w-full h-32 bg-white rounded-xl cursor-crosshair touch-none"></canvas>
+            <button id="clear-btn" class="text-xs text-slate-400 hover:text-red-500 transition">Wyczyść podpis</button>
+
+            <div class="flex items-center pt-2">
+                <input type="checkbox" id="accept" class="w-5 h-5 accent-blue-700">
+                <label for="accept" class="ml-3 text-sm text-slate-600 font-medium">Oświadczam, że zapoznałem się z treścią i akceptuję warunki.</label>
+            </div>
+
+            <button id="sign-btn" disabled class="w-full bg-slate-900 hover:bg-black text-white py-4 rounded-xl font-bold disabled:bg-slate-300 transition duration-300">
+                Generuj PDF
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('sig-canvas');
+        const ctx = canvas.getContext('2d');
+        const accept = document.getElementById('accept');
+        const nameInput = document.getElementById('teacher-name');
+        const signBtn = document.getElementById('sign-btn');
+        let drawing = false;
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+        }
+
+        function startDrawing(e) { drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); }
+        function draw(e) { if (drawing) { const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); } }
+        
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', () => { drawing = false; checkForm(); });
+        canvas.addEventListener('touchstart', startDrawing);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', () => { drawing = false; checkForm(); });
+
+        document.getElementById('clear-btn').onclick = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); checkForm(); };
+
+        function checkForm() {
+            const hasContent = ctx.getImageData(0, 0, canvas.width, canvas.height).data.some(c => c !== 0);
+            signBtn.disabled = !(accept.checked && nameInput.value.trim() && hasContent);
+        }
+
+        accept.addEventListener('change', checkForm);
+        nameInput.addEventListener('input', checkForm);
+
+        signBtn.addEventListener('click', async () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Rejestracja czcionki
+            try {
+                const response = await fetch("https://raw.githubusercontent.com/o5k4rsolutions/oswiadczenia.pl/main/Microsoft%20Sans%20Serif.ttf");
+                const blob = await response.blob();
+                const base64 = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                    reader.readAsDataURL(blob);
+                });
+                doc.addFileToVFS("Font.ttf", base64);
+                doc.addFont("Font.ttf", "CustomFont", "normal");
+                doc.setFont("CustomFont");
+            } catch (e) { doc.setFont("helvetica"); }
+            
+            // Stylizacja PDF
+            doc.setFontSize(14);
+            doc.setTextColor(30, 41, 59); // Slate-800
+            doc.text("Szkoła Podstawowa Specjalna nr 220769", 105, 20, { align: 'center' });
+            doc.text("im. Amplitudy Matematyku w Warszawie", 105, 28, { align: 'center' });
+            
+            doc.setDrawColor(200, 200, 200);
+            doc.line(20, 35, 190, 35);
+            
+            doc.setFontSize(12);
+            doc.text("OŚWIADCZENIE PRACOWNIKA DYDAKTYCZNEGO", 105, 45, { align: 'center' });
+            
+            doc.setFontSize(10);
+            const content = document.getElementById('long-text').innerText;
+            const lines = doc.splitTextToSize(content, 170);
+            doc.text(lines, 20, 60);
+            
+            doc.line(20, 200, 80, 200);
+            doc.text(`Podpis: ${nameInput.value}`, 20, 205);
+            
+            const imgData = canvas.toDataURL("image/png");
+            doc.addImage(imgData, 'PNG', 20, 215, 60, 20);
+            
+            doc.save("Oswiadczenie_Nauczyciela.pdf");
+        });
+    </script>
+</body>
+</html>
